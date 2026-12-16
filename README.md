@@ -1,6 +1,6 @@
 # Simple Cashier
 
-Program Simple Cashier merupakan proyek praktikum Pemrograman Komputer 2 (BD322) yang dikembangkan menggunakan Python. Proyek ini dibuat secara bertahap untuk mempelajari dasar pemrograman berorientasi objek (*Object-Oriented Programming* atau OOP), pengelolaan data produk, encapsulation, inheritance, polymorphism, struktur data list, dictionary, stack, queue, serta penyimpanan data menggunakan CSV dan JSON.
+Program Simple Cashier merupakan proyek praktikum Pemrograman Komputer 2 (BD322) yang dikembangkan menggunakan Python. Proyek ini dibuat secara bertahap untuk mempelajari dasar pemrograman berorientasi objek (*Object-Oriented Programming* atau OOP), pengelolaan data produk, encapsulation, inheritance, polymorphism, struktur data list, dictionary, stack, queue, serta penyimpanan data menggunakan CSV, JSON, dan basis data SQLite.
 
 ## Deskripsi Proyek
 
@@ -11,8 +11,8 @@ Simple Cashier merupakan program kasir sederhana yang berfokus pada pengelolaan 
 - **Bahasa pemrograman:** Python
 - **Version control:** Git
 - **Repository hosting:** GitHub
-- **Format penyimpanan:** CSV dan JSON
-- **Konsep pemrograman:** Object-Oriented Programming (OOP), Encapsulation, Inheritance, Polymorphism, List, Dictionary, Stack, Queue, File Handling, dan Persistence
+- **Format penyimpanan:** SQLite (Minggu 09), setelah sebelumnya CSV dan JSON (Minggu 07)
+- **Konsep pemrograman:** Object-Oriented Programming (OOP), Encapsulation, Inheritance, Polymorphism, List, Dictionary, Stack, Queue, File Handling, Persistence, dan Database (SQLite)
 
 ## Struktur Proyek
 
@@ -22,7 +22,8 @@ aplikasi-kasir/
 ├── main.py
 ├── data/
 │   ├── products.csv
-│   └── orders.json
+│   ├── orders.json
+│   └── schema.sql
 ├── models/
 │   ├── product.py
 │   ├── food_product.py
@@ -32,8 +33,11 @@ aplikasi-kasir/
 │   ├── order_queue.py
 │   └── action_history.py
 ├── repositories/
+│   ├── database.py
 │   ├── product_repository.py
 │   └── order_repository.py
+├── scripts/
+│   └── init_db.py
 ├── docs/
 │   └── uts-checkpoint.md
 └── README.md
@@ -42,17 +46,21 @@ aplikasi-kasir/
 ### Keterangan
 
 - `.gitignore`: Menjaga berkas hasil dan berkas rahasia (`__pycache__/`, `.venv/`, `.env`, `*.db`, `*.sqlite3`) agar tidak ikut ter-commit.
-- `main.py`: Menjalankan program demonstrasi Minggu 02 sampai 07 secara berurutan.
-- `data/products.csv`: Menyimpan data produk dalam format CSV.
-- `data/orders.json`: Menyimpan daftar order dalam format JSON.
+- `main.py`: Menjalankan menu interaktif Simple Cashier untuk melihat daftar produk, mencari produk, dan melihat antrean order. Menu 3, 4, dan 5 diaktifkan pada Minggu 11.
+- `data/products.csv`: Menyimpan data produk dalam format CSV, dipakai sebagai data awal untuk basis data.
+- `data/orders.json`: Menyimpan daftar order dalam format JSON pada Minggu 07.
+- `data/schema.sql`: Mendefinisikan tiga tabel basis data, yaitu `products`, `orders`, dan `order_items`.
+- `data/cashier.db`: Basis data SQLite hasil `scripts/init_db.py`. Berkas ini tidak ikut ter-commit karena sudah tercakup `.gitignore`.
 - `models/product.py`: Berisi class utama `Product`, termasuk data dan perilaku dasar produk.
 - `models/food_product.py`: Berisi class `FoodProduct` untuk produk makanan yang memiliki tanggal kedaluwarsa.
 - `models/digital_product.py`: Berisi class `DigitalProduct` untuk produk digital.
 - `models/product_catalog.py`: Berisi class `ProductCatalog` untuk menyimpan, mengambil, menghapus, menampilkan, dan mencari produk.
 - `services/order_queue.py`: Berisi class `OrderQueue` untuk mengelola antrean order menggunakan `deque`.
 - `services/action_history.py`: Berisi class `ActionHistory` untuk mengelola riwayat tindakan menggunakan list.
-- `repositories/product_repository.py`: Membaca dan menyimpan data produk menggunakan CSV.
-- `repositories/order_repository.py`: Membaca dan menyimpan data order menggunakan JSON.
+- `repositories/database.py`: Satu-satunya tempat yang mengetahui bahwa basis datanya SQLite; berisi `get_connection()` dan `create_schema()`.
+- `repositories/product_repository.py`: Membaca dan menyimpan data produk menggunakan SQL.
+- `repositories/order_repository.py`: Membaca dan menyimpan data order ke tabel `orders` dan `order_items` menggunakan SQL.
+- `scripts/init_db.py`: Membangun basis data dari `data/schema.sql`, lalu memindahkan data awal dari `data/products.csv` ke tabel `products`.
 - `docs/uts-checkpoint.md`: Hasil pemeriksaan UTS: cakupan requirement, temuan, pemeriksaan batas lapisan, skenario demo, dan keadaan yang dibawa ke Minggu 09.
 - `README.md`: Dokumentasi proyek dan perkembangan praktikum.
 
@@ -61,7 +69,13 @@ aplikasi-kasir/
 Pastikan Python sudah terpasang di komputer.
 
 1. Buka terminal pada folder utama proyek.
-2. Jalankan perintah berikut:
+2. Bangun basis data terlebih dahulu (cukup sekali, aman dijalankan berulang):
+
+```bash
+python -m scripts.init_db
+```
+
+3. Jalankan program:
 
 ```bash
 python main.py
@@ -70,11 +84,12 @@ python main.py
 Jika lingkungan menggunakan perintah `python3`, jalankan:
 
 ```bash
+python3 -m scripts.init_db
 python3 main.py
 ```
 
-3. Periksa keluaran terminal untuk memastikan program berjalan sesuai hasil yang diharapkan.
-4. Periksa `data/products.csv` dan `data/orders.json` untuk memastikan perubahan data tersimpan.
+4. Menu Simple Cashier akan tampil. Ketik angka pilihan lalu tekan Enter, dan ketik `0` untuk keluar.
+5. Perubahan data tersimpan di `data/cashier.db`. Untuk memulai dari data awal, hapus berkas tersebut lalu jalankan kembali `scripts/init_db.py`.
 
 ## Minggu 03 — Encapsulation & Modularization
 
@@ -98,6 +113,8 @@ python3 main.py
 | 06 | Stack & Queue: `ActionHistory`, `OrderQueue`, LIFO, FIFO, `push()`, `pop()`, `enqueue()`, dan `dequeue()` | Selesai |
 | 07 | File Handling & Persistence: CSV, JSON, `ProductRepository`, `OrderRepository`, `load()`, `save()`, dan persistensi data | Selesai |
 | 08 | UTS / Project Checkpoint: pemeriksaan ulang Minggu 01–07, batas lapisan `repositories/`, `main.py` sebagai program demonstrasi, dan `docs/uts-checkpoint.md` | Selesai |
+| 09 | Database Persistence (SQLite): `schema.sql`, `get_connection()`, `scripts/init_db.py`, parameterized query, `FOREIGN KEY`, dan penggantian isi `repositories/` dari CSV/JSON menjadi SQL | Selesai |
+| 10 | CLI Application: menu interaktif bernomor, loop `while True`, fungsi penampil untuk daftar produk, pencarian, dan antrean order, serta penolakan pilihan yang tidak dikenal | Selesai |
 
 ## Ringkasan Pengembangan
 
@@ -253,6 +270,76 @@ Minggu ini tidak menambahkan fitur baru. Minggu 01–07 diperiksa ulang, batas a
 
 - `docs/uts-checkpoint.md` memuat cakupan requirement per minggu, temuan beserta tindakannya, hasil pemeriksaan batas lapisan, skenario demo sepuluh langkah, rantai yang harus dapat dijelaskan, dan keadaan yang dibawa ke Minggu 09.
 
+### Minggu 09 — Database Persistence (SQLite)
+
+Penyimpanan berpindah dari berkas CSV dan JSON ke basis data SQLite, dan hanya lapisan `repositories/` yang berubah. Produk dan order kini tersimpan di `data/cashier.db`.
+
+**1. Skema Basis Data**
+
+- `data/schema.sql` mendefinisikan tiga tabel: `products`, `orders`, dan `order_items`.
+- `products` memakai `code` sebagai `PRIMARY KEY`, sama seperti peran key dictionary pada `ProductCatalog` sejak Minggu 05.
+- Bentuk bersarang order yang pada Minggu 07 ditangani JSON dinyatakan sebagai dua tabel, `orders` dan `order_items`, yang dihubungkan `FOREIGN KEY`.
+- `CREATE TABLE IF NOT EXISTS` membuat skema aman dijalankan berulang kali.
+- Yang di-commit adalah `data/schema.sql` dan `data/products.csv` sebagai data awal, bukan berkas `.db`, sehingga basis data dapat dibangun ulang dari repository yang bersih.
+
+**2. Koneksi dan Migrasi Data Awal**
+
+- `repositories/database.py` berisi `get_connection()` dan `create_schema()`, dan menjadi satu-satunya tempat yang menyebut `sqlite3`.
+- `row_factory = sqlite3.Row` membuat hasil query dapat dibaca dengan nama kolom, misalnya `row["name"]`.
+- `PRAGMA foreign_keys = ON` diperlukan karena SQLite tidak menegakkan `FOREIGN KEY` kecuali diminta.
+- `scripts/init_db.py` membangun skema lalu memindahkan data awal dari `data/products.csv` menggunakan `csv.DictReader`.
+- `INSERT OR IGNORE` membuat skrip aman dijalankan berulang: produk yang `code`-nya sudah ada dilewati sehingga stok yang sudah berubah tidak dikembalikan ke angka awal.
+
+**3. Repository Berbasis SQL**
+
+- Nama class, nama method, dan bentuk kembalian `ProductRepository` tetap sama: `load()` mengembalikan list objek `Product` dan `save()` menerima list objek.
+- `load()` memakai `SELECT`, dan `save()` memakai `INSERT OR REPLACE`.
+- Konversi `int()` tidak lagi diperlukan karena kolom `INTEGER` sudah dikembalikan sebagai angka.
+- `sqlite3.OperationalError` ditangkap ketika tabel belum ada dan dijawab dengan list kosong.
+- Method `get(code)` ditambahkan: pencarian satu produk dikerjakan basis data melalui `WHERE code = ?`, tanpa membaca seluruh berkas terlebih dahulu.
+- `OrderRepository.save()` menulis satu baris ke `orders` dan satu baris per item ke `order_items` dalam satu transaksi, sehingga tidak pernah ada order tanpa item.
+- `load()` pada `OrderRepository` mengembalikan dictionary dengan kunci `order_id`, `total`, `status`, dan `items`, sama seperti bentuk versi JSON Minggu 07.
+- `next_order_id()` menghitung nomor order berikutnya dari jumlah baris pada tabel `orders`.
+
+**4. Parameterized Query**
+
+- Seluruh nilai dikirim ke basis data melalui parameter `?`, tidak pernah dengan f-string.
+- Perintah SQL dan datanya dikirim terpisah sehingga isi data tidak mungkin terbaca sebagai perintah.
+
+**5. Lapisan Lain Tidak Berubah**
+
+- `models/` dan `services/` tidak berubah satu baris pun.
+- Aturan bisnis tetap dijaga model: stok dikurangi melalui `reduce_stock()`, bukan melalui `UPDATE` pada SQL. Basis data menyimpan hasilnya, sedangkan `Product` yang memutuskan boleh atau tidaknya.
+
+### Minggu 10 — CLI Application
+
+Aplikasi memperoleh menu interaktif: satu loop membaca pilihan pengguna dan memanggil module yang sudah ada. Tidak ada aturan bisnis baru, dan hanya `main.py` yang berubah.
+
+**1. Menu sebagai Teks Tetap**
+
+- Menu ditulis satu kali sebagai konstanta `MENU` di bagian atas `main.py`, bukan dicetak baris demi baris di dalam loop.
+- Tujuh pilihan mengikuti `PRD.md` §7 W10: enam pekerjaan dan `0` untuk keluar.
+- Menu 3, 4, dan 5 sengaja ditampilkan dan menjawab dengan keterangan bahwa fiturnya diaktifkan pada Minggu 11.
+
+**2. Fungsi Penampil**
+
+- `format_product()` menentukan lebar tiap kolom, dan `show_header()` mencetak judul kolomnya. Keduanya dipakai oleh daftar produk dan hasil pencarian sehingga kedua tampilan tidak mungkin berbeda bentuk.
+- `show_products()` menampilkan seluruh katalog, dan `search_product()` menangani tiga keadaan: kata kunci kosong, tidak ada hasil, dan ada hasil.
+- `show_order_queue()` membaca order melalui `OrderRepository.load()`, dan antrean kosong dijawab dengan satu kalimat keterangan.
+- `load_catalog()` mengubah daftar produk dari repository menjadi `ProductCatalog`, dua lapisan yang sengaja tidak disatukan.
+
+**3. Loop Utama**
+
+- Katalog dimuat sekali sebelum loop dimulai, bukan setiap kali menu ditampilkan, sehingga seluruh pekerjaan memakai object yang sama di memori.
+- `while True` menjaga menu muncul kembali setelah setiap pekerjaan selesai. Satu-satunya jalan keluar adalah `return` dari pilihan `0`, atau dari `Ctrl+D` dan `Ctrl+C` yang ditangkap sebagai `EOFError` dan `KeyboardInterrupt`.
+- Rantai `if` / `elif` membandingkan pilihan sebagai teks, bukan angka, sehingga masukan seperti huruf tidak menjatuhkan program.
+- Basis data yang belum dibangun dijawab dengan dua kalimat yang menyebutkan perintah perbaikannya, lalu program berhenti.
+
+**4. Lapisan Lain Tidak Berubah**
+
+- `models/`, `services/`, dan `repositories/` tidak diubah pada minggu ini.
+- `main.py` tidak berisi perhitungan harga, aturan stok, maupun perintah SQL. Pekerjaannya hanya membaca pilihan, mencetak hasil, dan memanggil module lain.
+
 ## Hasil Pengujian Minggu 04
 
 Program diuji menggunakan perintah `python main.py` atau `python3 main.py`.
@@ -376,24 +463,110 @@ git status --short
 
 `git tag -l` menampilkan tag `week-01` sampai `week-07` (dan `week-08-uts` setelah Pull Request di-merge). `git status --short` tidak menampilkan folder `data/` setelah data dipulihkan.
 
+## Hasil Pengujian Minggu 09
+
+Basis data dibangun ulang terlebih dahulu agar angka stok dapat diperkirakan, karena `data/cashier.db` tidak ter-commit dan isinya adalah sisa dari jalannya yang terakhir. Pastikan juga `data/products.csv` berisi data awal.
+
+```bash
+git checkout -- data/
+rm data/cashier.db
+python3 -m scripts.init_db
+python3 main.py
+```
+
+Pada Windows PowerShell, gunakan `del data\cashier.db` sebagai pengganti `rm data/cashier.db`.
+
+Hasil yang diharapkan:
+
+- `scripts.init_db` mencetak empat baris: skema dibuat dari `data/schema.sql`, `4 produk dimigrasikan dari data/products.csv`, `Total produk di database: 4`, dan `Database siap: data/cashier.db`.
+- `main.py` berjalan sampai selesai tanpa traceback dan memuat empat produk dari `data/cashier.db`.
+- `repository.get('P001')` menghasilkan `Indomie`, dan `repository.get('P999')` menghasilkan `None` tanpa error.
+- `catalog.get('P002')` dan `catalog.search('teh')` dari Minggu 05 tetap berfungsi.
+- Penjualan Indomie sebanyak 3 unit mengurangi stok dari `20` menjadi `17`.
+- Order tersimpan sebagai `ORD-001` dengan total `9000`.
+- Pembacaan ulang melalui koneksi baru menghasilkan stok `17`, `Jumlah order tersimpan : 1`, dan `Order terakhir : ORD-001 QUEUED dengan 1 item`.
+- Bagian penutup menyatakan bahwa yang berubah adalah `repositories/`, dan yang tetap adalah `models/` serta `services/`.
+- Menghapus `data/cashier.db` lalu menjalankan `python3 -m scripts.init_db` menghasilkan basis data yang sama.
+- `data/cashier.db` tidak muncul pada `git status` karena tercakup `.gitignore` sejak Minggu 08.
+
+### Perintah Verifikasi Minggu 09
+
+Memastikan `models/` dan `services/` tidak berubah dibandingkan checkpoint sebelumnya:
+
+```bash
+git diff week-08-uts --stat -- models services
+```
+
+Memastikan `models/` dan `services/` tidak mengandung kode SQL:
+
+```bash
+grep -rn "sqlite3\|SELECT\|INSERT" models/ services/
+```
+
+Memastikan tidak ada f-string di dalam query:
+
+```bash
+grep -rn 'execute(f' repositories/ scripts/
+```
+
+Ketiga perintah di atas diharapkan tidak menghasilkan keluaran.
+
+## Hasil Pengujian Minggu 10
+
+Basis data dibangun ulang terlebih dahulu agar angka stok sesuai data awal.
+
+```bash
+python3 -m scripts.init_db
+python3 main.py
+```
+
+Pada Windows PowerShell, gunakan `python` sebagai pengganti `python3`.
+
+Hasil yang diharapkan:
+
+- Menu bernomor 1 sampai 6 dan 0 tampil, dan tampil kembali setelah setiap pekerjaan selesai.
+- Pilihan `1` menampilkan empat produk dengan kolom berbaris rapi, diakhiri `4 produk.`.
+- Pilihan `2` dengan kata kunci `teh` menampilkan Teh Botol dan Teh Kotak, diakhiri `2 hasil.`.
+- Kata kunci kosong menghasilkan `Kata kunci kosong.`, dan kata kunci `kopi` menghasilkan keterangan bahwa tidak ada produk yang cocok.
+- Pilihan `3`, `4`, dan `5` menghasilkan `Belum tersedia. Menu ini diaktifkan pada Minggu 11.`.
+- Pilihan `6` pada data awal menghasilkan `Belum ada order dalam antrean.`.
+- Pilihan yang tidak dikenal, huruf, dan masukan kosong ditolak dengan pesan, dan program tetap berjalan.
+- Pilihan `0` menghentikan program dengan `Sampai jumpa.` tanpa jejak kesalahan.
+- `Ctrl+C` dan `Ctrl+D` menghentikan program dengan pesan, bukan dengan jejak kesalahan.
+- Bila `data/cashier.db` belum dibangun, program menyebutkan perintah `python -m scripts.init_db` lalu berhenti.
+
+### Perintah Verifikasi Minggu 10
+
+Memastikan akses penyimpanan tetap milik lapisan `repositories/`:
+
+```bash
+grep -n "execute(\|sqlite3\|open(" main.py
+```
+
+Perintah di atas diharapkan tidak menghasilkan keluaran.
+
 ## Tujuan Pembelajaran
 
-Melalui proyek Simple Cashier, mahasiswa diharapkan memahami dasar pemrograman Python, pemodelan produk menggunakan class, encapsulation untuk menjaga validitas data, inheritance untuk menggunakan kembali perilaku class induk, polymorphism untuk menjalankan perilaku berbeda melalui method yang sama, penggunaan list dan dictionary untuk mengelola kumpulan data, penerapan stack dan queue untuk mengatur urutan tindakan, serta file handling dan persistence untuk menyimpan data secara permanen melalui CSV dan JSON. Pada checkpoint UTS, mahasiswa juga diharapkan dapat menjelaskan rantai Class → Object → Data Structure → Repository → File tanpa membuka kode.
+Melalui proyek Simple Cashier, mahasiswa diharapkan memahami dasar pemrograman Python, pemodelan produk menggunakan class, encapsulation untuk menjaga validitas data, inheritance untuk menggunakan kembali perilaku class induk, polymorphism untuk menjalankan perilaku berbeda melalui method yang sama, penggunaan list dan dictionary untuk mengelola kumpulan data, penerapan stack dan queue untuk mengatur urutan tindakan, serta file handling dan persistence untuk menyimpan data secara permanen melalui CSV dan JSON. Pada Minggu 09, mahasiswa juga diharapkan memahami perpindahan penyimpanan ke basis data SQLite, penggunaan parameterized query, dan relasi antar tabel menggunakan `FOREIGN KEY`. Pada Minggu 10, mahasiswa juga diharapkan dapat menjelaskan apa yang dikerjakan dan tidak dikerjakan `main.py` sebagai lapisan interaksi, serta alasan katalog dimuat satu kali di luar loop. Pada checkpoint UTS, mahasiswa juga diharapkan dapat menjelaskan rantai Class → Object → Data Structure → Repository → File tanpa membuka kode.
 
 ## Version Control
 
 Pengembangan proyek dilakukan secara bertahap menggunakan Git dan GitHub. Setiap minggu dikerjakan melalui branch tersendiri, kemudian diajukan melalui Pull Request untuk ditinjau dan digabungkan ke branch utama sesuai alur praktikum.
 
-Checkpoint setiap minggu menggunakan tag Git, seperti `week-02`, `week-03`, `week-04`, `week-05`, `week-06`, `week-07`, dan `week-08-uts`, sesuai tahapan yang telah diselesaikan.
+Checkpoint setiap minggu menggunakan tag Git, seperti `week-02`, `week-03`, `week-04`, `week-05`, `week-06`, `week-07`, `week-08-uts`, `week-09`, dan `week-10`, sesuai tahapan yang telah diselesaikan.
 
 Untuk Minggu 07, branch yang digunakan adalah `feature/persistence`, dengan Pull Request berjudul **Week 07 — Add CSV and JSON Persistence**.
 
 Untuk Minggu 08, branch yang digunakan adalah `chore/uts-checkpoint`, dengan Pull Request berjudul **Week 08 — UTS Project Checkpoint**.
 
+Untuk Minggu 09, pekerjaan dipecah menjadi dua branch berurutan, yaitu `feature/database-schema` dan `feature/database-repository`. Setiap branch ditutup dengan Pull Request-nya sendiri, dan Pull Request terakhir berjudul **Week 09 — Move Persistence to SQLite**.
+
+Untuk Minggu 10, branch yang digunakan adalah `feature/cashier-cli`, dengan Pull Request berjudul **Week 10 — Build Cashier CLI**.
+
 ## Status Proyek
 
-**Minggu 01–08: Selesai.**
+**Minggu 01–10: Selesai.**
 
-Proyek telah mencakup model produk dasar, encapsulation, inheritance, polymorphism, pengelolaan katalog menggunakan list dan dictionary, pengelolaan antrean order dan riwayat tindakan menggunakan queue dan stack, serta penyimpanan data produk dan order menggunakan CSV dan JSON.
+Proyek telah mencakup model produk dasar, encapsulation, inheritance, polymorphism, pengelolaan katalog menggunakan list dan dictionary, pengelolaan antrean order dan riwayat tindakan menggunakan queue dan stack, serta penyimpanan data produk dan order menggunakan CSV dan JSON, yang pada Minggu 09 dipindahkan ke basis data SQLite.
 
-Checkpoint UTS (Minggu 08) telah memeriksa ulang seluruh pekerjaan Minggu 01–07 tanpa menambah fitur baru. Pengembangan selanjutnya mengikuti materi dan kebutuhan pada minggu praktikum berikutnya, dimulai dari penggantian penyimpanan file dengan basis data pada Minggu 09.
+Checkpoint UTS (Minggu 08) telah memeriksa ulang seluruh pekerjaan Minggu 01–07 tanpa menambah fitur baru. Pada Minggu 09, penyimpanan file diganti dengan basis data SQLite dan hanya lapisan `repositories/` yang berubah; `models/` dan `services/` tidak diubah. Pada Minggu 10, program memperoleh menu interaktif yang memanggil module yang sudah ada, dengan menu keranjang dan checkout yang baru diaktifkan pada Minggu 11. Pengembangan selanjutnya mengikuti materi dan kebutuhan pada minggu praktikum berikutnya.

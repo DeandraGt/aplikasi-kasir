@@ -1,141 +1,156 @@
-"""Simple Cashier — Minggu 08 (UTS / Project Checkpoint).
+"""Simple Cashier - Minggu 10 (CLI Application).
 
-Program demonstrasi berurutan untuk Minggu 02 sampai 07.
-Tidak ada fitur baru: seluruh isinya memanggil apa yang sudah ada.
+Menu interaktif untuk mengelola tampilan katalog dan antrean order.
 """
 
-from models.digital_product import DigitalProduct
-from models.food_product import FoodProduct
-from models.product import Product
 from models.product_catalog import ProductCatalog
 from repositories.order_repository import OrderRepository
 from repositories.product_repository import ProductRepository
-from services.action_history import ActionHistory
-from services.order_queue import OrderQueue
 
-PRODUCTS_PATH = "data/products.csv"
-ORDERS_PATH = "data/orders.json"
-
-
-def judul(teks):
-    print()
-    print("---", teks, "---")
-
-
-print("=========================")
-print("     SIMPLE CASHIER")
-print("   UTS Checkpoint W01-07")
-print("=========================")
 
 # ------------------------------------------------------------------
-# Minggu 02-03 — Class, Object, Encapsulation
+# Minggu 10.1 - Menu
 # ------------------------------------------------------------------
-judul("W02-03  Class, Object, Encapsulation")
 
-contoh = Product("P000", "Contoh", 3000, 20)
-print("subtotal(2)      :", contoh.subtotal(2))
+MENU = """
+=========================
+     SIMPLE CASHIER
+=========================
 
-try:
-    contoh.price = -5000
-except AttributeError:
-    print("price = -5000    : ditolak (read-only property)")
+1. Product List
+2. Search Product
+3. Add to Cart
+4. View Cart
+5. Checkout
+6. Order Queue
+0. Exit
+"""
 
-try:
-    contoh.change_price(-5000)
-except ValueError as error:
-    print("change_price(-1) :", error)
+BELUM_TERSEDIA = "Belum tersedia. Menu ini diaktifkan pada Minggu 11."
 
-try:
-    contoh.reduce_stock(999)
-except ValueError as error:
-    print("reduce_stock(999):", error)
 
-# ------------------------------------------------------------------
-# Minggu 04 — Inheritance & Polymorphism
-# ------------------------------------------------------------------
-judul("W04  Inheritance & Polymorphism")
+def show_menu():
+    print(MENU)
 
-varian = [
-    Product("P001", "Indomie", 3000, 20),
-    FoodProduct("F001", "Roti", 7000, 8, "2026-12-01"),
-    DigitalProduct("D001", "E-Book Python", 50000, 99),
-]
-
-# Satu loop, tiga hasil berbeda, tanpa memeriksa jenis produk.
-for item in varian:
-    print(f"{item.code:5} {item.get_description()}")
 
 # ------------------------------------------------------------------
-# Minggu 07 — Repository & File (memuat data nyata)
+# Minggu 10.2 - Fungsi penampil produk
 # ------------------------------------------------------------------
-judul("W07  Repository & File")
 
-product_repository = ProductRepository(PRODUCTS_PATH)
-order_repository = OrderRepository(ORDERS_PATH)
+def format_product(product):
+    return f"{product.code:6} {product.name:15} {product.price:>7} {product.stock:>6}"
 
-catalog = ProductCatalog()
 
-for product in product_repository.load():
-    catalog.add(product)
+def show_header():
+    print(f"{'CODE':6} {'NAME':15} {'PRICE':>7} {'STOCK':>6}")
+    print("-" * 37)
 
-print("Dimuat dari", PRODUCTS_PATH, ":", len(catalog.all()), "produk")
-print("File tidak ada   :", ProductRepository("data/hilang.csv").load())
+
+def show_products(catalog):
+    products = catalog.all()
+
+    if not products:
+        print("Katalog kosong.")
+        return
+
+    show_header()
+
+    for product in products:
+        print(format_product(product))
+
+    print(f"\n{len(products)} produk.")
+
+
+def search_product(catalog):
+    keyword = input("Kata kunci: ").strip()
+
+    if not keyword:
+        print("Kata kunci kosong.")
+        return
+
+    results = catalog.search(keyword)
+
+    if not results:
+        print(f"Tidak ada produk yang cocok dengan '{keyword}'.")
+        return
+
+    show_header()
+
+    for product in results:
+        print(format_product(product))
+
+    print(f"\n{len(results)} hasil.")
+
 
 # ------------------------------------------------------------------
-# Minggu 05 — List & Dictionary
+# Minggu 10.3 - Menampilkan antrean order
 # ------------------------------------------------------------------
-judul("W05  Catalog: List & Dictionary")
 
-for item in catalog.all():
-    print(f"{item.code:5} {item.name:12} {item.price:>6} stock {item.stock}")
+def show_order_queue(order_repository):
+    orders = order_repository.load()
 
-print()
-print("get('P001')      :", catalog.get("P001").name, "(dictionary, satu langkah)")
-print("get('P999')      :", catalog.get("P999"), "(tidak error)")
-print("search('teh')    :", [p.name for p in catalog.search("teh")])
-print("search('TEH')    :", [p.name for p in catalog.search("TEH")])
-print("search('kopi')   :", catalog.search("kopi"), "(tidak ditemukan)")
+    if not orders:
+        print("Belum ada order dalam antrean.")
+        return
 
-# ------------------------------------------------------------------
-# Minggu 06 — Stack & Queue
-# ------------------------------------------------------------------
-judul("W06  Queue (FIFO) vs Stack (LIFO)")
+    for order in orders:
+        jumlah_item = len(order["items"])
+        print(
+            f"{order['order_id']:10} {order['status']:8} "
+            f"total {order['total']:>7} {jumlah_item} item"
+        )
 
-queue = OrderQueue()
-history = ActionHistory()
+    print(f"\n{len(orders)} order.")
 
-for penanda in ["A", "B", "C"]:
-    queue.enqueue(penanda)
-    history.push(penanda)
 
-print("Masuk            : A B C")
-print("Queue keluar     :", queue.dequeue(), queue.dequeue(), queue.dequeue(), "(FIFO)")
-print("Stack keluar     :", history.pop(), history.pop(), history.pop(), "(LIFO)")
-print("Queue kosong     :", queue.dequeue(), "| Stack kosong:", history.pop())
+def load_catalog(product_repository):
+    catalog = ProductCatalog()
+
+    for product in product_repository.load():
+        catalog.add(product)
+
+    return catalog
+
 
 # ------------------------------------------------------------------
-# Alur penuh — Object -> Struktur Data -> Repository -> File
+# Minggu 10.4 - Loop utama
 # ------------------------------------------------------------------
-judul("Alur penuh: Object -> Struktur Data -> Repository -> File")
 
-indomie = catalog.get("P001")
-print("Stock Indomie    :", indomie.stock)
+def main():
+    product_repository = ProductRepository()
+    order_repository = OrderRepository()
 
-indomie.reduce_stock(3)
-product_repository.save(catalog.all())
-print("Setelah jual 3   :", indomie.stock, "-> tersimpan")
+    catalog = load_catalog(product_repository)
 
-# Repository baru, seolah-olah program baru saja dijalankan lagi.
-segar = ProductRepository(PRODUCTS_PATH).load()
-indomie_lagi = [p for p in segar if p.code == "P001"][0]
-print("Baca ulang       :", indomie_lagi.stock)
+    if not catalog.all():
+        print("Database kosong atau belum dibuat.")
+        print("Jalankan lebih dulu: python -m scripts.init_db")
+        return
 
-orders = order_repository.load()
-queue.enqueue(f"ORD-{len(orders) + 1:03d} Indomie x3")
-orders.append(queue.dequeue())
-order_repository.save(orders)
-print("Order tersimpan  :", len(order_repository.load()), "order")
+    while True:
+        show_menu()
 
-judul("Rantai yang harus bisa dijelaskan")
-print("Class -> Object -> Data Structure -> Repository -> File")
-print("Minggu 09 mengganti ujung 'File' menjadi 'Database'.")
+        try:
+            choice = input("Choose: ").strip()
+        except (EOFError, KeyboardInterrupt):
+            # Ctrl+D atau Ctrl+C tetap keluar dengan rapi.
+            print("\nSampai jumpa.")
+            return
+
+        if choice == "1":
+            show_products(catalog)
+        elif choice == "2":
+            search_product(catalog)
+        elif choice in ("3", "4", "5"):
+            print(BELUM_TERSEDIA)
+        elif choice == "6":
+            show_order_queue(order_repository)
+        elif choice == "0":
+            print("Sampai jumpa.")
+            return
+        else:
+            print(f"Pilihan '{choice}' tidak dikenal. Masukkan angka 0-6.")
+
+
+if __name__ == "__main__":
+    main()
