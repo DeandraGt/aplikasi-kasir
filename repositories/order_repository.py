@@ -1,24 +1,88 @@
-"""OrderRepository — Minggu 07 (File Handling).
+"""OrderRepository — Minggu 09 (SQLite).
 
-Order disimpan sebagai JSON, bukan CSV.
-Alasannya: order berisi daftar item di dalamnya,
-dan bentuk bersarang seperti itu tidak muat dalam tabel CSV.
+Order disimpan dalam dua tabel: orders dan order_items.
+Di Minggu 07 struktur bersarang ini ditangani JSON; sekarang
+dinyatakan sebagai relasi antar tabel.
+
+Order masih berbentuk dictionary sederhana:
+
+    {
+        "order_id": "ORD-001",
+        "total": 9000,
+        "status": "QUEUED",
+        "items": [{"code": "P001", "quantity": 3}],
+    }
+
+Class Order dibuat di Minggu 11.
 """
 
-import json
+import sqlite3
+
+from repositories.database import DATABASE_PATH, get_connection
 
 
 class OrderRepository:
-    def __init__(self, path):
+    def __init__(self, path=DATABASE_PATH):
         self.path = path
 
     def load(self):
+        orders = []
+
         try:
-            with open(self.path) as file:
-                return json.load(file)
-        except FileNotFoundError:
+            with get_connection(self.path) as connection:
+                order_rows = connection.execute(
+                    "SELECT order_id, total, status FROM orders ORDER BY order_id"
+                ).fetchall()
+
+                for order_row in order_rows:
+                    item_rows = connection.execute(
+                        """
+                        SELECT code, quantity FROM order_items
+                        WHERE order_id = ?
+                        ORDER BY id
+                        """,
+                        (order_row["order_id"],),
+                    ).fetchall()
+
+                    orders.append(
+                        {
+                            "order_id": order_row["order_id"],
+                            "total": order_row["total"],
+                            "status": order_row["status"],
+                            "items": [
+                                {"code": item["code"], "quantity": item["quantity"]}
+                                for item in item_rows
+                            ],
+                        }
+                    )
+        except sqlite3.OperationalError:
             return []
 
-    def save(self, orders):
-        with open(self.path, "w") as file:
-            json.dump(orders, file, indent=4)
+        return orders
+
+    def save(self, order):
+        """Simpan satu order beserta seluruh itemnya.
+
+        Keduanya ditulis dalam satu transaksi: bila penulisan item gagal,
+        order-nya pun tidak jadi tersimpan. Tidak ada order tanpa item.
+        """
+        with get_connection(self.path) as connection:
+            connection.execute(
+                "INSERT INTO orders (order_id, total, status) VALUES (?, ?, ?)",
+                (order["order_id"], order["total"], order["status"]),
+            )
+
+            for item in order["items"]:
+                connection.execute(
+                    """
+                    INSERT INTO order_items (order_id, code, quantity)
+                    VALUES (?, ?, ?)
+                    """,
+                    (order["order_id"], item["code"], item["quantity"]),
+                )
+
+    def next_order_id(self):
+        with get_connection(self.path) as connection:
+            row = connection.execute("SELECT COUNT(*) AS n FROM orders").fetchone()
+
+        return f"ORD-{row['n'] + 1:03d}"
