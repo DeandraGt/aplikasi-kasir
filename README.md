@@ -1,6 +1,6 @@
 # Simple Cashier
 
-Program Simple Cashier merupakan proyek praktikum Pemrograman Komputer 2 (BD322) yang dikembangkan menggunakan Python. Proyek ini dibuat secara bertahap untuk mempelajari dasar pemrograman berorientasi objek (*Object-Oriented Programming* atau OOP), pengelolaan data produk, encapsulation, inheritance, polymorphism, struktur data list, dictionary, stack, queue, serta penyimpanan data menggunakan CSV, JSON, dan basis data SQLite.
+Program Simple Cashier merupakan proyek praktikum Pemrograman Komputer 2 (BD322) yang dikembangkan menggunakan Python. Proyek ini dibuat secara bertahap untuk mempelajari dasar pemrograman berorientasi objek (*Object-Oriented Programming* atau OOP), pengelolaan data produk, encapsulation, inheritance, polymorphism, struktur data list, dictionary, stack, queue, penyimpanan data menggunakan CSV, JSON, dan basis data SQLite, serta validasi masukan, penanganan kesalahan, dan pengujian otomatis.
 
 ## Deskripsi Proyek
 
@@ -12,7 +12,8 @@ Simple Cashier merupakan program kasir sederhana yang berfokus pada pengelolaan 
 - **Version control:** Git
 - **Repository hosting:** GitHub
 - **Format penyimpanan:** SQLite (Minggu 09), setelah sebelumnya CSV dan JSON (Minggu 07)
-- **Konsep pemrograman:** Object-Oriented Programming (OOP), Encapsulation, Inheritance, Polymorphism, List, Dictionary, Stack, Queue, File Handling, Persistence, dan Database (SQLite)
+- **Pengujian:** function `test_*` berisi `assert`, tanpa pustaka pihak ketiga (Minggu 12)
+- **Konsep pemrograman:** Object-Oriented Programming (OOP), Encapsulation, Inheritance, Polymorphism, List, Dictionary, Stack, Queue, File Handling, Persistence, Database (SQLite), Validation, Error Handling, dan Testing
 
 ## Struktur Proyek
 
@@ -39,6 +40,10 @@ aplikasi-kasir/
 │   ├── database.py
 │   ├── product_repository.py
 │   └── order_repository.py
+├── utils/
+│   └── validators.py
+├── tests/
+│   └── test_cashier.py
 ├── scripts/
 │   └── init_db.py
 ├── docs/
@@ -49,7 +54,7 @@ aplikasi-kasir/
 ### Keterangan
 
 - `.gitignore`: Menjaga berkas hasil dan berkas rahasia (`__pycache__/`, `.venv/`, `.env`, `*.db`, `*.sqlite3`) agar tidak ikut ter-commit.
-- `main.py`: Menjalankan menu interaktif Simple Cashier: daftar produk, pencarian, tambah ke keranjang, lihat keranjang, checkout, dan antrean order.
+- `main.py`: Menjalankan menu interaktif Simple Cashier: daftar produk, pencarian, tambah ke keranjang, lihat keranjang, checkout, dan antrean order. Seluruh pertanyaan di dalam menu dibaca lewat fungsi `tanya()`.
 - `data/products.csv`: Menyimpan data produk dalam format CSV, dipakai sebagai data awal untuk basis data.
 - `data/orders.json`: Menyimpan daftar order dalam format JSON pada Minggu 07.
 - `data/schema.sql`: Mendefinisikan tiga tabel basis data, yaitu `products`, `orders`, dan `order_items`.
@@ -63,9 +68,11 @@ aplikasi-kasir/
 - `services/order_queue.py`: Berisi class `OrderQueue` untuk mengelola antrean order menggunakan `deque`.
 - `services/action_history.py`: Berisi class `ActionHistory` untuk mengelola riwayat tindakan menggunakan list.
 - `services/cart_service.py`: Berisi class `Cart` untuk mengumpulkan `CartItem`, menghitung total, dan mengosongkan keranjang.
-- `repositories/database.py`: Satu-satunya tempat yang mengetahui bahwa basis datanya SQLite; berisi `get_connection()` dan `create_schema()`.
+- `repositories/database.py`: Satu-satunya tempat yang mengetahui bahwa basis datanya SQLite; berisi `get_connection()`, `create_schema()`, dan jenis kesalahan `DatabaseUnavailable`.
 - `repositories/product_repository.py`: Membaca dan menyimpan data produk menggunakan SQL.
 - `repositories/order_repository.py`: Membaca dan menyimpan object `Order` ke tabel `orders` dan `order_items` menggunakan SQL.
+- `utils/validators.py`: Berisi empat aturan masukan: jumlah lebih dari nol, teks dapat diubah menjadi angka, stock mencukupi, dan produk ditemukan.
+- `tests/test_cashier.py`: Berisi test skenario wajib Minggu 12 dan test regresi Minggu 02–11.
 - `scripts/init_db.py`: Membangun basis data dari `data/schema.sql`, lalu memindahkan data awal dari `data/products.csv` ke tabel `products`.
 - `docs/uts-checkpoint.md`: Hasil pemeriksaan UTS: cakupan requirement, temuan, pemeriksaan batas lapisan, skenario demo, dan keadaan yang dibawa ke Minggu 09.
 - `README.md`: Dokumentasi proyek dan perkembangan praktikum.
@@ -97,6 +104,16 @@ python3 main.py
 4. Menu Simple Cashier akan tampil. Ketik angka pilihan lalu tekan Enter, dan ketik `0` untuk keluar.
 5. Perubahan data tersimpan di `data/cashier.db`. Untuk memulai dari data awal, hapus berkas tersebut lalu jalankan kembali `scripts/init_db.py`.
 
+## Cara Menjalankan Test
+
+Jalankan dari folder utama proyek:
+
+```bash
+python -m tests.test_cashier
+```
+
+Gunakan `python3` jika lingkungan memerlukannya. Test dijalankan sebagai module (`-m`), bukan sebagai berkas, agar `from models...` dan `from utils...` dapat ditemukan.
+
 ## Minggu 03 — Encapsulation & Modularization
 
 - Atribut internal `_price` dan `_stock` digunakan untuk menyimpan harga dan stok produk.
@@ -122,6 +139,7 @@ python3 main.py
 | 09 | Database Persistence (SQLite): `schema.sql`, `get_connection()`, `scripts/init_db.py`, parameterized query, `FOREIGN KEY`, dan penggantian isi `repositories/` dari CSV/JSON menjadi SQL | Selesai |
 | 10 | CLI Application: menu interaktif bernomor, loop `while True`, fungsi penampil untuk daftar produk, pencarian, dan antrean order, serta penolakan pilihan yang tidak dikenal | Selesai |
 | 11 | Transaction Processing: `CartItem`, `Cart`, `Order`, checkout yang memeriksa stock lebih dahulu, penyimpanan order ke basis data, dan pengaktifan menu 3, 4, serta 5 | Selesai |
+| 12 | Validation, Error Handling, Debugging & Testing: `utils/validators.py`, `DatabaseUnavailable`, fungsi `tanya()`, dan `tests/test_cashier.py` | Selesai |
 
 ## Ringkasan Pengembangan
 
@@ -375,6 +393,38 @@ Aplikasi dapat melayani satu transaksi utuh: produk dimasukkan ke keranjang bese
 - Order yang terbentuk dimasukkan ke `OrderQueue` lalu diambil kembali untuk disimpan, tanpa perubahan pada `services/order_queue.py`. Order disimpan lebih dahulu, kemudian seluruh produk, keduanya lewat repository.
 - Menu 6 menampilkan order yang benar-benar dihasilkan aplikasi dan tetap terlihat setelah aplikasi dijalankan ulang.
 
+### Minggu 12 — Validation, Error Handling, Debugging & Testing
+
+Aplikasi tidak lagi berhenti karena masukan pengguna. Aturan masukan dikumpulkan di satu tempat, kegagalan basis data dilaporkan sebagai pesan, dan hasilnya diuji oleh test yang dapat dijalankan. Minggu ini dikerjakan dalam dua bagian berurutan, masing-masing dengan Pull Request sendiri.
+
+**1. Validator (`feature/validation`)**
+
+- `utils/validators.py` berisi `validate_quantity()`, `parse_quantity()`, `validate_stock()`, dan `validate_product_found()`.
+- Setiap validator mengembalikan nilai yang sudah diperiksa, bukan sekadar `True` atau `False`.
+- Seluruh validator melempar `ValueError` dan tidak mencetak apa pun. Cara menampilkan pesan adalah urusan antarmuka, sehingga aturan yang sama dapat dipakai CLI, test, dan GUI Minggu 13.
+- `parse_quantity()` memakai `int()`, sehingga masukan seperti `abc` dan `3.5` ditolak. `raise ... from None` menyembunyikan jejak kesalahan `int()` yang tidak berguna bagi pengguna.
+
+**2. Error Handling Basis Data (`feature/validation`)**
+
+- `DatabaseUnavailable` didefinisikan di `repositories/database.py` untuk basis data yang belum dibuat, rusak, atau terkunci.
+- `ProductRepository` dan `OrderRepository` menerjemahkan kegagalan `sqlite3` menjadi `DatabaseUnavailable`, sehingga pemanggil tidak perlu mengenal `sqlite3`.
+- Sebelumnya `load()` produk mengembalikan list kosong ketika gagal, sehingga basis data yang rusak tidak dapat dibedakan dari basis data yang memang kosong. Sekarang kegagalannya dilaporkan.
+
+**3. Masukan Lewat Satu Pintu (`feature/validation`)**
+
+- Fungsi `tanya()` menggantikan `input()` pada pertanyaan di dalam menu, serta mengubah `EOFError` dan `KeyboardInterrupt` menjadi `Dibatalkan`.
+- `Ctrl+D` di tengah pertanyaan hanya membatalkan menu yang sedang berjalan. Pada prompt pilihan menu utama, `Ctrl+D` dan `Ctrl+C` tetap mengakhiri program dengan rapi.
+- `add_to_cart()` memakai validator, dan seluruh aturannya ditangkap oleh satu `except ValueError`.
+- Loop utama menangkap `Dibatalkan` dan `DatabaseUnavailable`, lalu menampilkan menu kembali.
+
+**4. Test Otomatis (`feature/tests`)**
+
+- `tests/test_cashier.py` memuat enam skenario wajib `PRD.md` §7 W12: jumlah 2 berhasil, jumlah 0 ditolak, jumlah negatif ditolak, stock kurang ditolak, produk tidak ditemukan ditolak, dan basis data tidak tersedia ditangani.
+- Test regresi menjaga materi Minggu 02–11 agar tidak rusak oleh perubahan berikutnya.
+- Kegagalan diperiksa dengan susunan `try` / `except` / `else`, sehingga test tidak lolos ketika aturan justru tidak bekerja.
+- `main()` menjalankan seluruh function `test_*`, mencetak `PASS`, `FAIL`, atau `ERROR`, dan mengembalikan status keluar.
+- Test basis data memakai `tempfile.TemporaryDirectory()` sehingga tidak menyentuh `data/cashier.db`.
+
 ## Hasil Pengujian Minggu 04
 
 Program diuji menggunakan perintah `python main.py` atau `python3 main.py`.
@@ -626,15 +676,52 @@ grep -n "execute(\|sqlite3" main.py services/ models/ -r
 
 Kedua perintah di atas diharapkan tidak menghasilkan keluaran.
 
+## Hasil Pengujian Minggu 12
+
+Test otomatis dan program diuji dari folder utama proyek.
+
+```bash
+python3 -m tests.test_cashier
+python3 main.py
+```
+
+Pada Windows PowerShell, gunakan `python` sebagai pengganti `python3`.
+
+Hasil yang diharapkan:
+
+- Seluruh test berstatus `PASS`, diakhiri `16/16 test lolos.`.
+- Kode produk `P999` menghasilkan `Gagal: Product 'P999' not found`.
+- Jumlah `abc` menghasilkan `Gagal: Quantity must be a number`.
+- Jumlah `0` dan `-1` menghasilkan `Gagal: Quantity must be greater than zero`.
+- Setelah setiap pesan kesalahan, menu utama tampil kembali.
+- `Ctrl+D` saat diminta jumlah membatalkan menu itu saja. Pada Windows, gunakan `Ctrl+Z` lalu Enter.
+- Menjalankan test tidak mengubah `data/cashier.db`.
+
+### Perintah Verifikasi Minggu 12
+
+Memastikan validator tidak mencetak pesan sendiri:
+
+```bash
+grep -rn "print(" utils/validators.py
+```
+
+Pada Windows PowerShell:
+
+```powershell
+Select-String -Path utils\validators.py -Pattern "print\("
+```
+
+Perintah di atas diharapkan tidak menghasilkan keluaran.
+
 ## Tujuan Pembelajaran
 
-Melalui proyek Simple Cashier, mahasiswa diharapkan memahami dasar pemrograman Python, pemodelan produk menggunakan class, encapsulation untuk menjaga validitas data, inheritance untuk menggunakan kembali perilaku class induk, polymorphism untuk menjalankan perilaku berbeda melalui method yang sama, penggunaan list dan dictionary untuk mengelola kumpulan data, penerapan stack dan queue untuk mengatur urutan tindakan, serta file handling dan persistence untuk menyimpan data secara permanen melalui CSV dan JSON. Pada Minggu 09, mahasiswa juga diharapkan memahami perpindahan penyimpanan ke basis data SQLite, penggunaan parameterized query, dan relasi antar tabel menggunakan `FOREIGN KEY`. Pada Minggu 10, mahasiswa juga diharapkan dapat menjelaskan apa yang dikerjakan dan tidak dikerjakan `main.py` sebagai lapisan interaksi, serta alasan katalog dimuat satu kali di luar loop. Pada Minggu 11, mahasiswa juga diharapkan dapat menjelaskan mengapa `Cart` memakai list sementara `ProductCatalog` memakai dictionary, mengapa `quantity` disimpan di `CartItem` dan bukan di `Product`, mengapa total order disimpan sebagai angka, dan mengapa pemeriksaan stock dipisahkan dari pengurangannya. Pada checkpoint UTS, mahasiswa juga diharapkan dapat menjelaskan rantai Class → Object → Data Structure → Repository → File tanpa membuka kode.
+Melalui proyek Simple Cashier, mahasiswa diharapkan memahami dasar pemrograman Python, pemodelan produk menggunakan class, encapsulation untuk menjaga validitas data, inheritance untuk menggunakan kembali perilaku class induk, polymorphism untuk menjalankan perilaku berbeda melalui method yang sama, penggunaan list dan dictionary untuk mengelola kumpulan data, penerapan stack dan queue untuk mengatur urutan tindakan, serta file handling dan persistence untuk menyimpan data secara permanen melalui CSV dan JSON. Pada Minggu 09, mahasiswa juga diharapkan memahami perpindahan penyimpanan ke basis data SQLite, penggunaan parameterized query, dan relasi antar tabel menggunakan `FOREIGN KEY`. Pada Minggu 10, mahasiswa juga diharapkan dapat menjelaskan apa yang dikerjakan dan tidak dikerjakan `main.py` sebagai lapisan interaksi, serta alasan katalog dimuat satu kali di luar loop. Pada Minggu 11, mahasiswa juga diharapkan dapat menjelaskan mengapa `Cart` memakai list sementara `ProductCatalog` memakai dictionary, mengapa `quantity` disimpan di `CartItem` dan bukan di `Product`, mengapa total order disimpan sebagai angka, dan mengapa pemeriksaan stock dipisahkan dari pengurangannya. Pada Minggu 12, mahasiswa juga diharapkan dapat menjelaskan mengapa validator melempar kesalahan alih-alih mencetak, mengapa lapisan repository membuat jenis kesalahannya sendiri, dan apa gunanya test regresi ketika fiturnya sudah berjalan. Pada checkpoint UTS, mahasiswa juga diharapkan dapat menjelaskan rantai Class → Object → Data Structure → Repository → File tanpa membuka kode.
 
 ## Version Control
 
 Pengembangan proyek dilakukan secara bertahap menggunakan Git dan GitHub. Setiap minggu dikerjakan melalui branch tersendiri, kemudian diajukan melalui Pull Request untuk ditinjau dan digabungkan ke branch utama sesuai alur praktikum.
 
-Checkpoint setiap minggu menggunakan tag Git, seperti `week-02`, `week-03`, `week-04`, `week-05`, `week-06`, `week-07`, `week-08-uts`, `week-09`, `week-10`, dan `week-11`, sesuai tahapan yang telah diselesaikan.
+Checkpoint setiap minggu menggunakan tag Git, seperti `week-02`, `week-03`, `week-04`, `week-05`, `week-06`, `week-07`, `week-08-uts`, `week-09`, `week-10`, `week-11`, dan `week-12`, sesuai tahapan yang telah diselesaikan.
 
 Untuk Minggu 07, branch yang digunakan adalah `feature/persistence`, dengan Pull Request berjudul **Week 07 — Add CSV and JSON Persistence**.
 
@@ -646,10 +733,12 @@ Untuk Minggu 10, branch yang digunakan adalah `feature/cashier-cli`, dengan Pull
 
 Untuk Minggu 11, pekerjaan dipecah menjadi tiga branch berurutan, yaitu `feature/cart-item`, `feature/cart-service`, dan `feature/order`. Setiap branch ditutup dengan Pull Request-nya sendiri, dan Pull Request terakhir berjudul **Week 11 — Add Cart, Payment, and Order Processing**.
 
+Untuk Minggu 12, pekerjaan dipecah menjadi dua branch berurutan, yaitu `feature/validation` dan `feature/tests`. Setiap branch ditutup dengan Pull Request-nya sendiri, dan Pull Request terakhir berjudul **Week 12 — Add Validation and Tests**.
+
 ## Status Proyek
 
-**Minggu 01–11: Selesai.**
+**Minggu 01–12: Selesai.**
 
 Proyek telah mencakup model produk dasar, encapsulation, inheritance, polymorphism, pengelolaan katalog menggunakan list dan dictionary, pengelolaan antrean order dan riwayat tindakan menggunakan queue dan stack, serta penyimpanan data produk dan order menggunakan CSV dan JSON, yang pada Minggu 09 dipindahkan ke basis data SQLite.
 
-Checkpoint UTS (Minggu 08) telah memeriksa ulang seluruh pekerjaan Minggu 01–07 tanpa menambah fitur baru. Pada Minggu 09, penyimpanan file diganti dengan basis data SQLite dan hanya lapisan `repositories/` yang berubah; `models/` dan `services/` tidak diubah. Pada Minggu 10, program memperoleh menu interaktif yang memanggil module yang sudah ada, dengan menu keranjang dan checkout yang baru diaktifkan pada Minggu 11. Pada Minggu 11, aplikasi dapat melayani satu transaksi utuh: keranjang, checkout yang memeriksa stock lebih dahulu, order yang tersimpan ke basis data, dan stock yang berkurang. Pengembangan selanjutnya mengikuti materi dan kebutuhan pada minggu praktikum berikutnya.
+Checkpoint UTS (Minggu 08) telah memeriksa ulang seluruh pekerjaan Minggu 01–07 tanpa menambah fitur baru. Pada Minggu 09, penyimpanan file diganti dengan basis data SQLite dan hanya lapisan `repositories/` yang berubah; `models/` dan `services/` tidak diubah. Pada Minggu 10, program memperoleh menu interaktif yang memanggil module yang sudah ada, dengan menu keranjang dan checkout yang baru diaktifkan pada Minggu 11. Pada Minggu 11, aplikasi dapat melayani satu transaksi utuh: keranjang, checkout yang memeriksa stock lebih dahulu, order yang tersimpan ke basis data, dan stock yang berkurang. Pada Minggu 12, aturan masukan dikumpulkan di `utils/validators.py`, kegagalan basis data dilaporkan sebagai `DatabaseUnavailable`, dan perilaku aplikasi diuji oleh `tests/test_cashier.py`. Pengembangan selanjutnya mengikuti materi dan kebutuhan pada minggu praktikum berikutnya.

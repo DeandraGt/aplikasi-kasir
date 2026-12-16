@@ -1,14 +1,11 @@
-"""ProductRepository — Minggu 09 (SQLite).
-
-Sumber datanya berganti dari CSV menjadi database.
-Interface load() dan save() sengaja tidak berubah, sehingga
-Product, ProductCatalog, dan seluruh service tidak perlu disentuh.
-"""
-
 import sqlite3
 
 from models.product import Product
-from repositories.database import DATABASE_PATH, get_connection
+from repositories.database import (
+    DATABASE_PATH,
+    DatabaseUnavailable,
+    get_connection,
+)
 
 
 class ProductRepository:
@@ -16,53 +13,76 @@ class ProductRepository:
         self.path = path
 
     def load(self):
-        products = []
-
         try:
             with get_connection(self.path) as connection:
                 rows = connection.execute(
                     "SELECT code, name, price, stock FROM products"
                 ).fetchall()
-        except sqlite3.OperationalError:
-            # Tabel belum ada. Sama semangatnya dengan FileNotFoundError
-            # di Minggu 07: program tetap jalan dengan data kosong.
-            return []
 
-        for row in rows:
-            # Kolom INTEGER sudah bertipe int, tidak perlu int() manual
-            # seperti pada csv.DictReader.
-            products.append(
-                Product(row["code"], row["name"], row["price"], row["stock"])
-            )
-
-        return products
-
-    def save(self, products):
-        with get_connection(self.path) as connection:
-            for product in products:
-                # Tanda ? adalah parameterized query.
-                # Nilai dikirim terpisah dari perintah SQL-nya,
-                # sehingga isi data tidak pernah dibaca sebagai perintah.
-                connection.execute(
-                    """
-                    INSERT OR REPLACE INTO products (code, name, price, stock)
-                    VALUES (?, ?, ?, ?)
-                    """,
-                    (product.code, product.name, product.price, product.stock),
+            products = []
+            for row in rows:
+                products.append(
+                    Product(
+                        row["code"],
+                        row["name"],
+                        row["price"],
+                        row["stock"],
+                    )
                 )
 
+            return products
+
+        except sqlite3.Error as error:
+            raise DatabaseUnavailable(
+                f"Database tidak dapat diakses: {error}"
+            ) from error
+
+    def save(self, products):
+        try:
+            with get_connection(self.path) as connection:
+                for product in products:
+                    connection.execute(
+                        """
+                        INSERT OR REPLACE INTO products
+                        (code, name, price, stock)
+                        VALUES (?, ?, ?, ?)
+                        """,
+                        (
+                            product.code,
+                            product.name,
+                            product.price,
+                            product.stock,
+                        ),
+                    )
+
+        except sqlite3.Error as error:
+            raise DatabaseUnavailable(
+                f"Gagal menyimpan produk ke database: {error}"
+            ) from error
+
     def get(self, code):
-        """Ambil satu produk langsung dari database.
+        try:
+            with get_connection(self.path) as connection:
+                row = connection.execute(
+                    """
+                    SELECT code, name, price, stock
+                    FROM products
+                    WHERE code = ?
+                    """,
+                    (code,),
+                ).fetchone()
 
-        Di Minggu 07 ini berarti membaca seluruh file lebih dulu.
-        """
-        with get_connection(self.path) as connection:
-            row = connection.execute(
-                "SELECT code, name, price, stock FROM products WHERE code = ?",
-                (code,),
-            ).fetchone()
+            if row is None:
+                return None
 
-        if row is None:
-            return None
+            return Product(
+                row["code"],
+                row["name"],
+                row["price"],
+                row["stock"],
+            )
 
-        return Product(row["code"], row["name"], row["price"], row["stock"])
+        except sqlite3.Error as error:
+            raise DatabaseUnavailable(
+                f"Gagal mengambil produk dari database: {error}"
+            ) from error
