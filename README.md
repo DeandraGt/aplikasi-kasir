@@ -28,10 +28,13 @@ aplikasi-kasir/
 │   ├── product.py
 │   ├── food_product.py
 │   ├── digital_product.py
-│   └── product_catalog.py
+│   ├── product_catalog.py
+│   ├── cart_item.py
+│   └── order.py
 ├── services/
 │   ├── order_queue.py
-│   └── action_history.py
+│   ├── action_history.py
+│   └── cart_service.py
 ├── repositories/
 │   ├── database.py
 │   ├── product_repository.py
@@ -46,7 +49,7 @@ aplikasi-kasir/
 ### Keterangan
 
 - `.gitignore`: Menjaga berkas hasil dan berkas rahasia (`__pycache__/`, `.venv/`, `.env`, `*.db`, `*.sqlite3`) agar tidak ikut ter-commit.
-- `main.py`: Menjalankan menu interaktif Simple Cashier untuk melihat daftar produk, mencari produk, dan melihat antrean order. Menu 3, 4, dan 5 diaktifkan pada Minggu 11.
+- `main.py`: Menjalankan menu interaktif Simple Cashier: daftar produk, pencarian, tambah ke keranjang, lihat keranjang, checkout, dan antrean order.
 - `data/products.csv`: Menyimpan data produk dalam format CSV, dipakai sebagai data awal untuk basis data.
 - `data/orders.json`: Menyimpan daftar order dalam format JSON pada Minggu 07.
 - `data/schema.sql`: Mendefinisikan tiga tabel basis data, yaitu `products`, `orders`, dan `order_items`.
@@ -55,11 +58,14 @@ aplikasi-kasir/
 - `models/food_product.py`: Berisi class `FoodProduct` untuk produk makanan yang memiliki tanggal kedaluwarsa.
 - `models/digital_product.py`: Berisi class `DigitalProduct` untuk produk digital.
 - `models/product_catalog.py`: Berisi class `ProductCatalog` untuk menyimpan, mengambil, menghapus, menampilkan, dan mencari produk.
+- `models/cart_item.py`: Berisi class `CartItem`, satu baris keranjang berupa produk, jumlah, dan subtotalnya.
+- `models/order.py`: Berisi class `Order`, catatan transaksi yang sudah selesai beserta statusnya.
 - `services/order_queue.py`: Berisi class `OrderQueue` untuk mengelola antrean order menggunakan `deque`.
 - `services/action_history.py`: Berisi class `ActionHistory` untuk mengelola riwayat tindakan menggunakan list.
+- `services/cart_service.py`: Berisi class `Cart` untuk mengumpulkan `CartItem`, menghitung total, dan mengosongkan keranjang.
 - `repositories/database.py`: Satu-satunya tempat yang mengetahui bahwa basis datanya SQLite; berisi `get_connection()` dan `create_schema()`.
 - `repositories/product_repository.py`: Membaca dan menyimpan data produk menggunakan SQL.
-- `repositories/order_repository.py`: Membaca dan menyimpan data order ke tabel `orders` dan `order_items` menggunakan SQL.
+- `repositories/order_repository.py`: Membaca dan menyimpan object `Order` ke tabel `orders` dan `order_items` menggunakan SQL.
 - `scripts/init_db.py`: Membangun basis data dari `data/schema.sql`, lalu memindahkan data awal dari `data/products.csv` ke tabel `products`.
 - `docs/uts-checkpoint.md`: Hasil pemeriksaan UTS: cakupan requirement, temuan, pemeriksaan batas lapisan, skenario demo, dan keadaan yang dibawa ke Minggu 09.
 - `README.md`: Dokumentasi proyek dan perkembangan praktikum.
@@ -115,6 +121,7 @@ python3 main.py
 | 08 | UTS / Project Checkpoint: pemeriksaan ulang Minggu 01–07, batas lapisan `repositories/`, `main.py` sebagai program demonstrasi, dan `docs/uts-checkpoint.md` | Selesai |
 | 09 | Database Persistence (SQLite): `schema.sql`, `get_connection()`, `scripts/init_db.py`, parameterized query, `FOREIGN KEY`, dan penggantian isi `repositories/` dari CSV/JSON menjadi SQL | Selesai |
 | 10 | CLI Application: menu interaktif bernomor, loop `while True`, fungsi penampil untuk daftar produk, pencarian, dan antrean order, serta penolakan pilihan yang tidak dikenal | Selesai |
+| 11 | Transaction Processing: `CartItem`, `Cart`, `Order`, checkout yang memeriksa stock lebih dahulu, penyimpanan order ke basis data, dan pengaktifan menu 3, 4, serta 5 | Selesai |
 
 ## Ringkasan Pengembangan
 
@@ -340,6 +347,34 @@ Aplikasi memperoleh menu interaktif: satu loop membaca pilihan pengguna dan mema
 - `models/`, `services/`, dan `repositories/` tidak diubah pada minggu ini.
 - `main.py` tidak berisi perhitungan harga, aturan stok, maupun perintah SQL. Pekerjaannya hanya membaca pilihan, mencetak hasil, dan memanggil module lain.
 
+### Minggu 11 — Transaction Processing
+
+Aplikasi dapat melayani satu transaksi utuh: produk dimasukkan ke keranjang beserta jumlahnya, isi keranjang dan totalnya dapat dilihat, lalu checkout menghasilkan order yang masuk antrean, tersimpan ke basis data, dan mengurangi stock. Minggu ini dikerjakan dalam tiga bagian berurutan, masing-masing dengan Pull Request sendiri.
+
+**1. CartItem (`feature/cart-item`)**
+
+- `CartItem` menyimpan object produk dan jumlahnya, bukan salinan nama dan harga.
+- `subtotal()` menanyakan kembali harga ke produknya lewat `product.subtotal(quantity)`, sehingga perubahan harga tidak pernah membuat keranjang memakai angka yang usang.
+- `quantity` disimpan di `CartItem`, bukan di `Product`, karena jumlah yang dibeli adalah milik transaksi dan bukan sifat produknya.
+
+**2. Cart (`feature/cart-service`)**
+
+- `Cart` diletakkan di `services/` karena ia mengatur pekerjaan (mengumpulkan, menjumlahkan, mengosongkan), sedangkan `models/` menyimpan apa yang diketahui aplikasi.
+- `Cart` memakai list, bukan dictionary, karena yang penting adalah urutan barang dimasukkan, bukan pencarian cepat lewat kunci. Ini kebalikan dari `ProductCatalog` pada Minggu 05.
+- `total()` menjumlahkan `subtotal()` setiap item dan dihitung setiap kali diminta, tidak disimpan selama keranjang masih dapat berubah.
+- `clear()` dipakai setelah checkout agar kasir dapat langsung melayani pembeli berikutnya.
+
+**3. Order dan Checkout (`feature/order`)**
+
+- `Order` adalah catatan yang sudah selesai, sehingga `total` disimpan sebagai angka pada saat pembuatan dan tidak dihitung ulang. Nilai awal `status` adalah `QUEUED`, ditulis sebagai konstanta `STATUS_QUEUED`.
+- `OrderRepository` kini menerima dan mengembalikan object `Order`. `data/schema.sql` tidak diubah karena bentuk tabel Minggu 09 sudah cukup.
+- Item yang dibaca kembali dari basis data hanya berisi `code` dan `quantity`, bukan object produk, karena hanya itu yang tersimpan.
+- Menu 3 mengambil produk lewat `catalog.get(code)`, dan nilai `None` untuk kode yang tidak dikenal dipakai sebagai pemeriksaan.
+- Konversi `int(input(...))` pada menu 3 masih polos. Masukan yang bukan angka menghentikan program, dan masalah itu diselesaikan pada Minggu 12.
+- `checkout()` bekerja dengan urutan tetap: keranjang kosong ditolak, seluruh item diperiksa ketersediaan stock-nya, baru setelah semuanya lolos stock dikurangi lewat `Product.reduce_stock()`.
+- Order yang terbentuk dimasukkan ke `OrderQueue` lalu diambil kembali untuk disimpan, tanpa perubahan pada `services/order_queue.py`. Order disimpan lebih dahulu, kemudian seluruh produk, keduanya lewat repository.
+- Menu 6 menampilkan order yang benar-benar dihasilkan aplikasi dan tetap terlihat setelah aplikasi dijalankan ulang.
+
 ## Hasil Pengujian Minggu 04
 
 Program diuji menggunakan perintah `python main.py` atau `python3 main.py`.
@@ -545,15 +580,61 @@ grep -n "execute(\|sqlite3\|open(" main.py
 
 Perintah di atas diharapkan tidak menghasilkan keluaran.
 
+## Hasil Pengujian Minggu 11
+
+Basis data dibangun ulang terlebih dahulu agar angka stock sesuai data awal.
+
+```bash
+python3 -m scripts.init_db
+python3 main.py
+```
+
+Pada Windows PowerShell, gunakan `python` sebagai pengganti `python3`.
+
+Sesi pertama: pilihan `3` dengan `P001` jumlah `2`, pilihan `3` dengan `P003` jumlah `1`, pilihan `4`, pilihan `5`, lalu `0`.
+
+- `Indomie x2 masuk keranjang.` dan `Teh Kotak x1 masuk keranjang.` tampil.
+- Pilihan `4` menampilkan Indomie subtotal `6000`, Teh Kotak subtotal `3500`, dan `TOTAL` `9500`.
+- Pilihan `5` menghasilkan `Order ORD-001 dibuat. Total 9500.` dan `2 item masuk antrean.`.
+
+Sesi kedua dijalankan setelah aplikasi ditutup dan dibuka kembali: pilihan `6`, pilihan `3` dengan `P004` jumlah `99`, pilihan `5`, lalu `0`.
+
+- Pilihan `6` menampilkan `ORD-001 QUEUED total 9500 2 item` dan `1 order.`, yang membuktikan order tersimpan.
+- Permintaan 99 Roti dari stock 8 ditolak dengan `Checkout dibatalkan: Roti - stock 8, diminta 99.`, dan keranjang dibiarkan utuh.
+
+Hasil lain yang diharapkan:
+
+- Checkout yang ditolak karena stock kurang tidak mengubah stock satu pun produk, termasuk item lain yang sebenarnya mencukupi.
+- Setelah checkout berhasil, menu `1` menampilkan stock yang sudah berkurang (Indomie `18`, Teh Kotak `9`), dan angka yang sama masih terlihat setelah aplikasi dijalankan ulang.
+- Keranjang kosong kembali setelah checkout berhasil.
+- Checkout pada keranjang kosong, kode produk yang tidak dikenal, dan jumlah nol ditolak dengan pesan tanpa menghentikan program.
+- `data/schema.sql` tidak berubah dibandingkan Minggu 10.
+
+### Perintah Verifikasi Minggu 11
+
+Memastikan bentuk tabel tidak berubah:
+
+```bash
+git diff week-10 week-11 --stat -- data/schema.sql
+```
+
+Memastikan tidak ada perintah SQL di `main.py`, `services/`, dan `models/`:
+
+```bash
+grep -n "execute(\|sqlite3" main.py services/ models/ -r
+```
+
+Kedua perintah di atas diharapkan tidak menghasilkan keluaran.
+
 ## Tujuan Pembelajaran
 
-Melalui proyek Simple Cashier, mahasiswa diharapkan memahami dasar pemrograman Python, pemodelan produk menggunakan class, encapsulation untuk menjaga validitas data, inheritance untuk menggunakan kembali perilaku class induk, polymorphism untuk menjalankan perilaku berbeda melalui method yang sama, penggunaan list dan dictionary untuk mengelola kumpulan data, penerapan stack dan queue untuk mengatur urutan tindakan, serta file handling dan persistence untuk menyimpan data secara permanen melalui CSV dan JSON. Pada Minggu 09, mahasiswa juga diharapkan memahami perpindahan penyimpanan ke basis data SQLite, penggunaan parameterized query, dan relasi antar tabel menggunakan `FOREIGN KEY`. Pada Minggu 10, mahasiswa juga diharapkan dapat menjelaskan apa yang dikerjakan dan tidak dikerjakan `main.py` sebagai lapisan interaksi, serta alasan katalog dimuat satu kali di luar loop. Pada checkpoint UTS, mahasiswa juga diharapkan dapat menjelaskan rantai Class → Object → Data Structure → Repository → File tanpa membuka kode.
+Melalui proyek Simple Cashier, mahasiswa diharapkan memahami dasar pemrograman Python, pemodelan produk menggunakan class, encapsulation untuk menjaga validitas data, inheritance untuk menggunakan kembali perilaku class induk, polymorphism untuk menjalankan perilaku berbeda melalui method yang sama, penggunaan list dan dictionary untuk mengelola kumpulan data, penerapan stack dan queue untuk mengatur urutan tindakan, serta file handling dan persistence untuk menyimpan data secara permanen melalui CSV dan JSON. Pada Minggu 09, mahasiswa juga diharapkan memahami perpindahan penyimpanan ke basis data SQLite, penggunaan parameterized query, dan relasi antar tabel menggunakan `FOREIGN KEY`. Pada Minggu 10, mahasiswa juga diharapkan dapat menjelaskan apa yang dikerjakan dan tidak dikerjakan `main.py` sebagai lapisan interaksi, serta alasan katalog dimuat satu kali di luar loop. Pada Minggu 11, mahasiswa juga diharapkan dapat menjelaskan mengapa `Cart` memakai list sementara `ProductCatalog` memakai dictionary, mengapa `quantity` disimpan di `CartItem` dan bukan di `Product`, mengapa total order disimpan sebagai angka, dan mengapa pemeriksaan stock dipisahkan dari pengurangannya. Pada checkpoint UTS, mahasiswa juga diharapkan dapat menjelaskan rantai Class → Object → Data Structure → Repository → File tanpa membuka kode.
 
 ## Version Control
 
 Pengembangan proyek dilakukan secara bertahap menggunakan Git dan GitHub. Setiap minggu dikerjakan melalui branch tersendiri, kemudian diajukan melalui Pull Request untuk ditinjau dan digabungkan ke branch utama sesuai alur praktikum.
 
-Checkpoint setiap minggu menggunakan tag Git, seperti `week-02`, `week-03`, `week-04`, `week-05`, `week-06`, `week-07`, `week-08-uts`, `week-09`, dan `week-10`, sesuai tahapan yang telah diselesaikan.
+Checkpoint setiap minggu menggunakan tag Git, seperti `week-02`, `week-03`, `week-04`, `week-05`, `week-06`, `week-07`, `week-08-uts`, `week-09`, `week-10`, dan `week-11`, sesuai tahapan yang telah diselesaikan.
 
 Untuk Minggu 07, branch yang digunakan adalah `feature/persistence`, dengan Pull Request berjudul **Week 07 — Add CSV and JSON Persistence**.
 
@@ -563,10 +644,12 @@ Untuk Minggu 09, pekerjaan dipecah menjadi dua branch berurutan, yaitu `feature/
 
 Untuk Minggu 10, branch yang digunakan adalah `feature/cashier-cli`, dengan Pull Request berjudul **Week 10 — Build Cashier CLI**.
 
+Untuk Minggu 11, pekerjaan dipecah menjadi tiga branch berurutan, yaitu `feature/cart-item`, `feature/cart-service`, dan `feature/order`. Setiap branch ditutup dengan Pull Request-nya sendiri, dan Pull Request terakhir berjudul **Week 11 — Add Cart, Payment, and Order Processing**.
+
 ## Status Proyek
 
-**Minggu 01–10: Selesai.**
+**Minggu 01–11: Selesai.**
 
 Proyek telah mencakup model produk dasar, encapsulation, inheritance, polymorphism, pengelolaan katalog menggunakan list dan dictionary, pengelolaan antrean order dan riwayat tindakan menggunakan queue dan stack, serta penyimpanan data produk dan order menggunakan CSV dan JSON, yang pada Minggu 09 dipindahkan ke basis data SQLite.
 
-Checkpoint UTS (Minggu 08) telah memeriksa ulang seluruh pekerjaan Minggu 01–07 tanpa menambah fitur baru. Pada Minggu 09, penyimpanan file diganti dengan basis data SQLite dan hanya lapisan `repositories/` yang berubah; `models/` dan `services/` tidak diubah. Pada Minggu 10, program memperoleh menu interaktif yang memanggil module yang sudah ada, dengan menu keranjang dan checkout yang baru diaktifkan pada Minggu 11. Pengembangan selanjutnya mengikuti materi dan kebutuhan pada minggu praktikum berikutnya.
+Checkpoint UTS (Minggu 08) telah memeriksa ulang seluruh pekerjaan Minggu 01–07 tanpa menambah fitur baru. Pada Minggu 09, penyimpanan file diganti dengan basis data SQLite dan hanya lapisan `repositories/` yang berubah; `models/` dan `services/` tidak diubah. Pada Minggu 10, program memperoleh menu interaktif yang memanggil module yang sudah ada, dengan menu keranjang dan checkout yang baru diaktifkan pada Minggu 11. Pada Minggu 11, aplikasi dapat melayani satu transaksi utuh: keranjang, checkout yang memeriksa stock lebih dahulu, order yang tersimpan ke basis data, dan stock yang berkurang. Pengembangan selanjutnya mengikuti materi dan kebutuhan pada minggu praktikum berikutnya.
