@@ -1,12 +1,16 @@
-"""Simple Cashier — Minggu 10 (CLI Application).
+"""Simple Cashier - Minggu 10 (CLI Application).
 
-main.py hanya mengurus interaksi: membaca pilihan, mencetak hasil,
-dan memanggil module yang sudah ada. Tidak ada aturan bisnis di sini.
+Menu interaktif untuk mengelola tampilan katalog dan antrean order.
 """
 
 from models.product_catalog import ProductCatalog
 from repositories.order_repository import OrderRepository
 from repositories.product_repository import ProductRepository
+
+
+# ------------------------------------------------------------------
+# Minggu 10.1 - Menu
+# ------------------------------------------------------------------
 
 MENU = """
 =========================
@@ -28,6 +32,10 @@ BELUM_TERSEDIA = "Belum tersedia. Menu ini diaktifkan pada Minggu 11."
 def show_menu():
     print(MENU)
 
+
+# ------------------------------------------------------------------
+# Minggu 10.2 - Fungsi penampil produk
+# ------------------------------------------------------------------
 
 def format_product(product):
     return f"{product.code:6} {product.name:15} {product.price:>7} {product.stock:>6}"
@@ -74,6 +82,10 @@ def search_product(catalog):
     print(f"\n{len(results)} hasil.")
 
 
+# ------------------------------------------------------------------
+# Minggu 10.3 - Menampilkan antrean order
+# ------------------------------------------------------------------
+
 def show_order_queue(order_repository):
     orders = order_repository.load()
 
@@ -85,7 +97,7 @@ def show_order_queue(order_repository):
         jumlah_item = len(order["items"])
         print(
             f"{order['order_id']:10} {order['status']:8} "
-            f"total {order['total']:>7}  {jumlah_item} item"
+            f"total {order['total']:>7} {jumlah_item} item"
         )
 
     print(f"\n{len(orders)} order.")
@@ -99,6 +111,10 @@ def load_catalog(product_repository):
 
     return catalog
 
+
+# ------------------------------------------------------------------
+# Minggu 10.4 - Loop utama
+# ------------------------------------------------------------------
 
 def main():
     product_repository = ProductRepository()
