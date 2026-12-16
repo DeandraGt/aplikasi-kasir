@@ -1,23 +1,6 @@
-"""OrderRepository — Minggu 09 (SQLite).
-
-Order disimpan dalam dua tabel: orders dan order_items.
-Di Minggu 07 struktur bersarang ini ditangani JSON; sekarang
-dinyatakan sebagai relasi antar tabel.
-
-Order masih berbentuk dictionary sederhana:
-
-    {
-        "order_id": "ORD-001",
-        "total": 9000,
-        "status": "QUEUED",
-        "items": [{"code": "P001", "quantity": 3}],
-    }
-
-Class Order dibuat di Minggu 11.
-"""
-
 import sqlite3
 
+from models.order import Order
 from repositories.database import DATABASE_PATH, get_connection
 
 
@@ -30,31 +13,35 @@ class OrderRepository:
 
         try:
             with get_connection(self.path) as connection:
-                order_rows = connection.execute(
-                    "SELECT order_id, total, status FROM orders ORDER BY order_id"
+                rows = connection.execute(
+                    """
+                    SELECT order_id, total, status
+                    FROM orders
+                    ORDER BY order_id
+                    """
                 ).fetchall()
 
-                for order_row in order_rows:
-                    item_rows = connection.execute(
+                for row in rows:
+                    items = connection.execute(
                         """
-                        SELECT code, quantity FROM order_items
+                        SELECT code, quantity
+                        FROM order_items
                         WHERE order_id = ?
-                        ORDER BY id
                         """,
-                        (order_row["order_id"],),
+                        (row["order_id"],),
                     ).fetchall()
 
                     orders.append(
-                        {
-                            "order_id": order_row["order_id"],
-                            "total": order_row["total"],
-                            "status": order_row["status"],
-                            "items": [
-                                {"code": item["code"], "quantity": item["quantity"]}
-                                for item in item_rows
-                            ],
-                        }
+                        Order(
+                            row["order_id"],
+                            # Database menyimpan code dan quantity,
+                            # bukan object Product.
+                            [dict(item) for item in items],
+                            row["total"],
+                            row["status"],
+                        )
                     )
+
         except sqlite3.OperationalError:
             return []
 
@@ -68,21 +55,27 @@ class OrderRepository:
         """
         with get_connection(self.path) as connection:
             connection.execute(
-                "INSERT INTO orders (order_id, total, status) VALUES (?, ?, ?)",
-                (order["order_id"], order["total"], order["status"]),
+                """
+                INSERT INTO orders (order_id, total, status)
+                VALUES (?, ?, ?)
+                """,
+                (order.order_id, order.total, order.status),
             )
 
-            for item in order["items"]:
+            # Order dari checkout berisi CartItem.
+            for item in order.items:
                 connection.execute(
                     """
                     INSERT INTO order_items (order_id, code, quantity)
                     VALUES (?, ?, ?)
                     """,
-                    (order["order_id"], item["code"], item["quantity"]),
+                    (order.order_id, item.product.code, item.quantity),
                 )
 
     def next_order_id(self):
         with get_connection(self.path) as connection:
-            row = connection.execute("SELECT COUNT(*) AS n FROM orders").fetchone()
+            row = connection.execute(
+                "SELECT COUNT(*) AS n FROM orders"
+            ).fetchone()
 
         return f"ORD-{row['n'] + 1:03d}"
